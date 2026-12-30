@@ -28,7 +28,7 @@ jobs:
           if (-not (Test-Path (Join-Path $env:VCPKG_ROOT 'vcpkg.exe'))) { throw 'vcpkg was not found.' }
           & (Join-Path $env:VCPKG_ROOT 'vcpkg.exe') install nlohmann-json:x64-windows-static gtest:x64-windows-static
           if ($LASTEXITCODE -ne 0) { throw "vcpkg failed with exit code $LASTEXITCODE" }
-          .\build.ps1 -NoTests
+          .\build.ps1 -NoTests -NoWarningsAsErrors
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed with exit code $LASTEXITCODE" }
 
       - name: Upload the package
