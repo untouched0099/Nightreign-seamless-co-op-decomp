@@ -62,8 +62,9 @@ Invoke-Checked 'signature-table check' { & $python.Source -I (Join-Path $Root 't
 # ---- 3. build -------------------------------------------------------------------------------------------------------
 Step "Configuring (out\build\msvc)"
 $warningsAsErrors = if ($NoWarningsAsErrors) { 'OFF' } else { 'ON' }
+$testsEnabled = if ($NoTests) { 'OFF' } else { 'ON' }
 Invoke-Checked 'configure' {
-    cmake -S $Root -B $Build @generator @toolchain -DNRSC_BUILD_DLL=ON -DNRSC_BUILD_TESTS=ON "-DNRSC_WARNINGS_AS_ERRORS=$warningsAsErrors"
+    cmake -S $Root -B $Build @generator @toolchain -DNRSC_BUILD_DLL=ON "-DNRSC_BUILD_TESTS=$testsEnabled" "-DNRSC_WARNINGS_AS_ERRORS=$warningsAsErrors"
 }
 Step 'Building'
 Invoke-Checked 'build' { cmake --build $Build --config Debug --parallel }
