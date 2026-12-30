@@ -104,7 +104,7 @@ std::u16string utf8_to_utf16(std::string_view s) {
         else if (b0 >= 0xC2 && b0 <= 0xDF) { cp = b0 & 0x1F; len = 2; }
         else if (b0 >= 0xE0 && b0 <= 0xEF) { cp = b0 & 0x0F; len = 3; }
         else if (b0 >= 0xF0 && b0 <= 0xF4) { cp = b0 & 0x07; len = 4; }
-        else { out.push_back(u'�'); ++i; continue; }
+        else { out.push_back(u'\uFFFD'); ++i; continue; }
         std::size_t k = 1;
         for (; k < len && i + k < s.size(); ++k) {
             const unsigned char b = byte(i + k);
@@ -113,7 +113,7 @@ std::u16string utf8_to_utf16(std::string_view s) {
         }
         const bool overlong = (len == 3 && cp < 0x800) || (len == 4 && cp < 0x10000);
         if (k != len || overlong || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
-            out.push_back(u'�');
+            out.push_back(u'\uFFFD');
             i += k;
             continue;
         }
