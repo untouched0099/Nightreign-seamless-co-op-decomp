@@ -26,10 +26,8 @@ Session::Session(SteamInterfaces steam, SteamId own_id, hooks::net::NetState& ne
       join_(state_, steam.matchmaking),
       lifecycle_(state_, steam.lobbies),
       lobby_(state_.core, peers_, steam.matchmaking,
-             [this](SteamId id) {  // forwarded peer-left event; runs under the mutex (called from on_lobby_chat_update)
-                 frame_.forget_peer(id);
-                 sync_.forget_peer(id);
-             }),
+             [this](SteamId id) { forget_peer_locked(id); },
+             [this](SteamId id) { forget_peer_locked(id); }),
       frame_(state_, peers_, bus_, net, steam.sessions),
       sync_(peers_, bus_, net),
       party_(state_, peers_, std::move(party_setter)) {
@@ -62,6 +60,12 @@ Session::~Session() {
 
 void Session::attach_locked() { net_.attach(bus_, peers_); }
 
+void Session::forget_peer_locked(SteamId id) {
+    steam_.messages.CloseSessionWithUser(id);
+    frame_.forget_peer(id);
+    sync_.forget_peer(id);
+}
+
 void Session::detach_locked(bool leave_steam) {
     if (leave_steam) {
         OwnLobbyCall own;
@@ -75,6 +79,7 @@ void Session::detach_locked(bool leave_steam) {
     state_.clear(kLobbyCreated);
     state_.core.lobby_id = 0;
     state_.core.owner_id = 0;
+    lobby_.ClearReconnects();
     party_.update();  // in lobby is now false -> word cleared
 }
 
@@ -134,8 +139,14 @@ void Session::tick(float dt) {
     {
         std::lock_guard lk(mutex_);
         if (net_.bus == &bus_) {
+            lobby_.Tick(dt);
             bus_.poll();  // W: the original's caller of 0x180063110 is not recovered
             frame_.tick(dt);
+            for (std::size_t i = 0; i < peers_.size(); ++i) {
+                const server::Peer& peer = peers_.slot(i);
+                if (peer.active() && (peer.flags & kPeerStateMask) == kPeerStateMask)
+                    lobby_.OnPeerReconnected(peer.steam_id);
+            }
             party_.update();
             sync_.tick();  // devirt 2.12: party data sync + F4 pause
         }

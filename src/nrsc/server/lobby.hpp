@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <string_view>
+#include <unordered_map>
 
 #include "nrsc/core/version.hpp"
 #include "nrsc/server/core_state.hpp"
@@ -18,6 +19,7 @@ inline constexpr std::string_view kModVersion = nrsc::kModVersion;              
 inline constexpr std::uint32_t kLeaveMask = 0x10114;  // EChatMemberStateChange 2|4|8|16 = Left|Disconnected|Kicked|Banned
 inline constexpr std::uint32_t kChatEntered = 1;
 inline constexpr std::uint32_t kChatLeft = 2, kChatDisconnected = 4, kChatKicked = 8, kChatBanned = 16;
+inline constexpr float kReconnectGraceSeconds = 600.0f;
 
 struct LobbyCreated {      // LobbyCreated_t. The result (+0) is never read by the callback (C); only the id at +8.
     std::int32_t result = 0;
@@ -36,9 +38,12 @@ class Lobby {
 public:
     // on_leave is the forwarded "peer left" event (cb vtbl+0x18 with an identity {0x10, steam id}, 0x180064649).
     using LeaveHandler = std::function<void(SteamId)>;
+    using DisconnectHandler = std::function<void(SteamId)>;
 
-    Lobby(CoreState& core, PeerList& peers, ISteamMatchmaking& mm, LeaveHandler on_leave = {})
-        : core_(core), peers_(peers), mm_(mm), on_leave_(std::move(on_leave)) {}
+    Lobby(CoreState& core, PeerList& peers, ISteamMatchmaking& mm, LeaveHandler on_leave = {},
+          DisconnectHandler on_disconnect = {})
+        : core_(core), peers_(peers), mm_(mm), on_leave_(std::move(on_leave)),
+          on_disconnect_(std::move(on_disconnect)) {}
 
     // 0x180064a50 (C). Does nothing unless create-pending was set; the flag is cleared first (atomic exchange) whatever
     // happens next. Sets both lobby data keys (stopping at the first failure); on success stores lobby id and
@@ -56,12 +61,17 @@ public:
     // 0x10114) for an active peer: reset the peer and forward the leave event. Entered (1): claim a free slot for the
     // user unless an active peer exists (the host bit is not set on this path).
     void OnChatUpdate(const LobbyChatUpdate& ev);
+    void Tick(float dt);
+    void OnPeerReconnected(SteamId id);
+    void ClearReconnects() { disconnected_seconds_.clear(); }
 
 private:
     CoreState& core_;
     PeerList& peers_;
     ISteamMatchmaking& mm_;
     LeaveHandler on_leave_;
+    DisconnectHandler on_disconnect_;
+    std::unordered_map<SteamId, float> disconnected_seconds_;
 };
 
 }  // namespace nrsc::server

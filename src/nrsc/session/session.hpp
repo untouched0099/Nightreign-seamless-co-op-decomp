@@ -108,6 +108,7 @@ public:
 private:
     void attach_locked();
     void detach_locked(bool leave_steam);
+    void forget_peer_locked(SteamId id);
 
     mutable std::mutex mutex_;
     SteamInterfaces steam_;

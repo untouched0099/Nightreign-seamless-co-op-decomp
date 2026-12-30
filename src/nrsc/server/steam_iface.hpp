@@ -22,6 +22,7 @@ inline constexpr std::uint32_t kIdentityTypeSteamId = 0x10;
 // Send flags used by the mod: 9 = Reliable(8) | NoNagle(1); 5 = NoDelay(4) | NoNagle(1) (unreliable).
 inline constexpr int kSendReliableNoNagle = 9;
 inline constexpr int kSendUnreliableNoDelay = 5;
+inline constexpr int kSendAutoRestartBrokenSession = 32;
 
 // k_EResultOK, tested after SendMessageToUser at 0x18003f17f.
 inline constexpr int kResultOk = 1;

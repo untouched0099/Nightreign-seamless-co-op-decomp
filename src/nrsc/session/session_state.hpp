@@ -32,9 +32,9 @@ inline constexpr std::uint64_t kJoinErrorNoSeamless = 0xFFFFFFFFFFFFE0C1ull;
 inline constexpr std::uint64_t kJoinErrorWrongVersion = 0xFFFFFFFFFFFFE0C2ull;
 
 // Peer flag bits added by 0x180061140 on top of server::kPeerActive (0x01) / kPeerHost (0x20) (C, phase3 2.2).
-inline constexpr std::uint32_t kPeerHandshaken = 0x10;   // first control message received
-inline constexpr std::uint32_t kPeerRemoteBit3 = 0x40;   // remote reported state bit3 in that message
-inline constexpr std::uint32_t kPeerStateMask = 0x11;    // tested by the frame task: (flags & 0x11) == 0x01 / 0x11
+inline constexpr std::uint32_t kPeerHandshaken = server::kPeerHandshaken;   // first control message received
+inline constexpr std::uint32_t kPeerRemoteBit3 = server::kPeerRemoteBit3;   // remote reported state bit3 in that message
+inline constexpr std::uint32_t kPeerStateMask = server::kPeerStateMask;     // active and handshaken
 
 struct SessionState {
     server::CoreState core;

@@ -10,6 +10,9 @@ namespace nrsc::server {
 
 inline constexpr std::uint32_t kPeerActive = 0x01;  // peer+0x128 bit 0 (C: tested with `test byte [peer+0x128], 1`)
 inline constexpr std::uint32_t kPeerHost = 0x20;    // bit 5 = lobby owner (C: 0x180064a0c uses `and ~0x20`, `shl 5`)
+inline constexpr std::uint32_t kPeerHandshaken = 0x10;
+inline constexpr std::uint32_t kPeerRemoteBit3 = 0x40;
+inline constexpr std::uint32_t kPeerStateMask = kPeerActive | kPeerHandshaken;
 // 0x180061140 rewrites a peer whose flag byte is exactly 1 to 0x11 (bit 4 added). What bit 4 means is U.
 inline constexpr std::uint32_t kPeerMarked = 0x11;
 
@@ -48,6 +51,7 @@ public:
     // 0x18003d920 (peer init: also fetches the persona name via the core Steam interface, vtbl+0x38). W for the exact
     // fields: this models the visible effect, id set and slot active. The host bit is cleared.
     static void activate(Peer& peer, SteamId id);
+    static void reset_connection(Peer& peer);
     // 0x18003ee30 (peer reset: zeroes the id and string fields). W for flags: modelled as a full clear.
     static void reset(Peer& peer);
 

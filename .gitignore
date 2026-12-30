@@ -11,6 +11,8 @@
 !/src/
 !/tests/
 !/docs/
+!/.github/
+!/.github/workflows/
 
 # Vendored MinHook 1.3.4: the sources the build compiles, plus its license and readme
 !/third_party/

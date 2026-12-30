@@ -28,7 +28,7 @@ bool MessageBus::send(SteamId target, std::span<const std::byte> payload, std::u
     if (!peers_.find_active(target)) return false;
     const bool listed = std::find(unreliable_channels_.begin(), unreliable_channels_.end(), std::int32_t(channel)) !=
                         unreliable_channels_.end();
-    const int flags = listed ? kSendUnreliableNoDelay : kSendReliableNoNagle;
+    const int flags = (listed ? kSendUnreliableNoDelay : kSendReliableNoNagle) | kSendAutoRestartBrokenSession;
     const auto packet = wire::encode({kMsgData, channel, 0, std::uint32_t(payload.size())}, payload);
     return net_.SendMessageToUser(target, packet, flags, core_.channel) == kResultOk;
 }
@@ -36,7 +36,7 @@ bool MessageBus::send(SteamId target, std::span<const std::byte> payload, std::u
 void MessageBus::send_control(const Peer& peer) {
     const std::byte bit = std::byte((core_.state_flags >> 3) & 1);
     const auto packet = wire::encode({kMsgData, kControlChannel, 0, 1}, std::span<const std::byte>(&bit, 1));
-    net_.SendMessageToUser(peer.steam_id, packet, kSendReliableNoNagle, core_.channel);
+    net_.SendMessageToUser(peer.steam_id, packet, kSendReliableNoNagle | kSendAutoRestartBrokenSession, core_.channel);
 }
 
 void dispatch_game_component(const GameComponentMap& handlers, int key, void* arg) {

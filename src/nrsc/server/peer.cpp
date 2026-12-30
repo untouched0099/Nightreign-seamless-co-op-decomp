@@ -19,6 +19,11 @@ void PeerList::activate(Peer& peer, SteamId id) {
     peer.flags = kPeerActive;
 }
 
+void PeerList::reset_connection(Peer& peer) {
+    peer.flags &= ~(kPeerHandshaken | kPeerRemoteBit3);
+    peer.field3c = 0;
+}
+
 void PeerList::reset(Peer& peer) { peer = Peer{}; }
 
 }  // namespace nrsc::server

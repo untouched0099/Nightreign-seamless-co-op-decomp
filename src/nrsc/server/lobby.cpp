@@ -41,14 +41,42 @@ void Lobby::OnChatUpdate(const LobbyChatUpdate& ev) {
     if ((kLeaveMask >> ev.state_change) & 1u) {
         Peer* peer = peers_.find_active(ev.user_changed);
         if (!peer) return;
+        // Goldberg reports a transient transport loss as "Left" and removes the lobby member. Keep the
+        // game's peer identity so its handshake can rebuild the P2P session without an in-match invite.
+        if (ev.state_change == kChatDisconnected || ev.state_change == kChatLeft) {
+            PeerList::reset_connection(*peer);
+            disconnected_seconds_.try_emplace(ev.user_changed, 0.0f);
+            if (on_disconnect_) on_disconnect_(ev.user_changed);
+            return;
+        }
         PeerList::reset(*peer);
+        disconnected_seconds_.erase(ev.user_changed);
         if (on_leave_) on_leave_(ev.user_changed);
         return;
     }
     if (ev.state_change == kChatEntered) {
+        disconnected_seconds_.erase(ev.user_changed);
         if (peers_.find_active(ev.user_changed)) return;
         if (Peer* slot = peers_.find_free()) PeerList::activate(*slot, ev.user_changed);
     }
 }
+
+void Lobby::Tick(float dt) {
+    if (dt <= 0.0f) return;
+    auto it = disconnected_seconds_.begin();
+    while (it != disconnected_seconds_.end()) {
+        it->second += dt;
+        if (it->second < kReconnectGraceSeconds) {
+            ++it;
+            continue;
+        }
+        const SteamId id = it->first;
+        if (Peer* peer = peers_.find_active(id)) PeerList::reset(*peer);
+        if (on_leave_) on_leave_(id);
+        it = disconnected_seconds_.erase(it);
+    }
+}
+
+void Lobby::OnPeerReconnected(SteamId id) { disconnected_seconds_.erase(id); }
 
 }  // namespace nrsc::server
