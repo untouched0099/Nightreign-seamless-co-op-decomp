@@ -1,0 +1,39 @@
+name: Nightreign Rejoin probe build
+
+on:
+  push:
+    branches:
+      - codex/rejoin-companion
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC, install dependencies, and build
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -property installationPath
+          if (-not $vs) { throw 'Visual Studio 2022 was not found on the runner.' }
+          & (Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          if (-not $env:VCPKG_ROOT) { $env:VCPKG_ROOT = 'C:\vcpkg' }
+          if (-not (Test-Path (Join-Path $env:VCPKG_ROOT 'vcpkg.exe'))) { throw 'vcpkg was not found.' }
+          & (Join-Path $env:VCPKG_ROOT 'vcpkg.exe') install nlohmann-json:x64-windows-static gtest:x64-windows-static
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg failed with exit code $LASTEXITCODE" }
+          .\build.ps1 -NoTests -NoWarningsAsErrors
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed with exit code $LASTEXITCODE" }
+
+      - name: Upload the probe only
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nightreign-Rejoin-Probe
+          path: out/build/win/nrsc_rejoin_probe.dll
+          if-no-files-found: error
