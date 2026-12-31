@@ -30,8 +30,6 @@ bool is_fatal_code(DWORD code) {
     case EXCEPTION_STACK_OVERFLOW:
     case EXCEPTION_INT_DIVIDE_BY_ZERO:
     case 0xC0000409:  // STATUS_STACK_BUFFER_OVERRUN (fast fail)
-    case 0xE06D7363:  // C++ exception (logged so an escaping FatalError shows up)
-        return true;
     default:
         return false;
     }
