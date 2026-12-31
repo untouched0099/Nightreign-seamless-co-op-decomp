@@ -35,5 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Nightreign-Rejoin
-          path: out/package/SeamlessCoop/
+          path: |
+            out/package/SeamlessCoop/
+            out/package/nrsc.map
           if-no-files-found: error
